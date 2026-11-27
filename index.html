@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ІНТЕЛЕКТ УКРАЇНИ | TITANIUM OS</title>
+    <style>
+        :root {
+            --bg-base: #050811;
+            --bg-sidebar: #0b1120;
+            --bg-surface: #131c31;
+            --bg-input: #080d1a;
+            --primary: #3b82f6;
+            --accent: #facc15;
+            --success: #10b981;
+            --danger: #ef4444;
+            --purple: #a855f7;
+            --cyan: #06b6d4;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --border: #1e293b;
+            --border-light: #334155;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg-base); color: var(--text); display: flex; min-height: 100vh; }
+        .sidebar { width: 290px; background: var(--bg-sidebar); border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; }
+        .logo-box { display: flex; align-items: center; gap: 12px; padding-bottom: 15px; margin-bottom: 15px; border-bottom: 1px solid var(--border); }
+        .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--purple)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.3em; }
+        .logo-text h1 { font-size: 1.15em; font-weight: 900; }
+        .logo-text h1 span { color: var(--accent); }
+        .logo-text p { font-size: 0.75em; color: var(--muted); }
+        .user-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 900; color: white; flex-shrink: 0; }
+        .user-name { font-size: 0.9em; font-weight: 700; cursor: pointer; }
+        .user-name:hover { color: var(--accent); }
+        .user-rank { font-size: 0.75em; color: var(--cyan); }
+        .nav-title { font-size: 0.72em; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 800; margin: 14px 0 6px 6px; }
+        .nav-item { width: 100%; padding: 10px 12px; background: transparent; border: none; border-radius: 8px; color: var(--muted); font-size: 0.92em; font-weight: 600; display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 4px; transition: 0.2s; }
+        .nav-item:hover { background: var(--bg-surface); color: white; }
+        .nav-item.active { background: rgba(59, 130, 246, 0.2); border-left: 3px solid var(--primary); color: white; }
+        .nav-item.active-tool { background: rgba(168, 85, 247, 0.2); border-left: 3px solid var(--purple); color: white; }
+        .nav-badge { background: var(--bg-surface); border: 1px solid var(--border-light); padding: 2px 8px; border-radius: 10px; font-size: 0.78em; color: white; }
+        .widget-timer { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 12px; margin-top: 15px; text-align: center; }
+        .timer-clock { font-size: 1.7em; font-weight: 900; font-family: monospace; color: var(--accent); margin: 4px 0; }
+        .timer-controls { display: flex; gap: 5px; justify-content: center; }
+        .btn-mini { padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border-light); background: var(--bg-input); color: white; font-size: 0.78em; font-weight: 700; cursor: pointer; }
+        .btn-mini:hover { background: var(--primary); }
+        .db-actions { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+        .btn-db { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-surface); color: white; font-size: 0.84em; font-weight: 600; cursor: pointer; }
+        .btn-db:hover { border-color: var(--accent); color: var(--accent); }
+        .main-content { margin-left: 290px; flex: 1; padding: 28px 36px; max-width: 1300px; }
+        .view-section { display: none; }
+        .view-section.active-view { display: block; }
+        .top-header { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
+        .search-input { flex: 1; min-width: 260px; padding: 13px 18px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 10px; color: white; font-size: 0.96em; }
+        .search-input:focus { outline: none; border-color: var(--primary); }
+        .btn-add-main { padding: 13px 22px; background: var(--accent); color: #050811; border: none; border-radius: 10px; font-weight: 800; font-size: 0.95em; cursor: pointer; }
+        .btn-add-main:hover { background: #eab308; }
+        .grade-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; background: var(--bg-sidebar); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); }
+        .pill { padding: 6px 14px; border-radius: 20px; background: var(--bg-surface); border: 1px solid var(--border-light); color: var(--muted); font-size: 0.85em; font-weight: 600; cursor: pointer; }
+        .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .publish-panel { display: none; background: var(--bg-surface); border: 2px solid var(--accent); border-radius: 14px; padding: 22px; margin-bottom: 24px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+        .input-ctrl { width: 100%; padding: 11px 13px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 8px; color: white; font-family: inherit; font-size: 0.94em; }
+        .input-ctrl:focus { outline: none; border-color: var(--accent); }
+        .btn-save { padding: 11px 22px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .empty-hub { text-align: center; padding: 70px 20px; background: var(--bg-sidebar); border: 2px dashed var(--border-light); border-radius: 16px; }
+        .empty-hub h2 { margin-bottom: 10px; }
+        .empty-hub p { color: var(--muted); max-width: 500px; margin: 0 auto 20px auto; }
+        .work-item { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; margin-bottom: 15px; }
+        .work-item[data-cat="Контр"] { border-left: 5px solid var(--danger); }
+        .work-item[data-cat="ГДЗ"] { border-left: 5px solid var(--primary); }
+        .work-item[data-cat="Самостійні"] { border-left: 5px solid var(--accent); }
+        .work-item[data-cat="Екзамени"] { border-left: 5px solid var(--purple); }
+        .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.78em; font-weight: 800; text-transform: uppercase; margin-right: 6px; }
+        .cat-Контр { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .cat-ГДЗ { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .cat-Самостійні { background: rgba(250, 204, 21, 0.2); color: var(--accent); }
+        .cat-Екзамени { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
+        .badge-info { background: rgba(255,255,255,0.08); color: #cbd5e1; }
+        .item-title { font-size: 1.18em; font-weight: 800; margin: 10px 0 6px 0; }
+        .item-sub { font-size: 0.84em; color: var(--muted); margin-bottom: 14px; }
+        .item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-act { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-input); color: white; font-weight: 600; font-size: 0.86em; cursor: pointer; }
+        .btn-view { background: var(--primary); border-color: var(--primary); }
+        .btn-del { background: rgba(239, 68, 68, 0.15); color: #f87171; border-color: rgba(239, 68, 68, 0.3); margin-left: auto; }
+        .ans-drawer { display: none; margin-top: 14px; padding: 16px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 8px; white-space: pre-wrap; line-height: 1.6; font-family: monospace; font-size: 0.95em; }
+        .comments-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-light); }
+        .comment-item { background: rgba(8, 13, 26, 0.8); padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--cyan); font-size: 0.86em; margin-bottom: 6px; }
+        .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+        .tool-box { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; }
+        .tool-box h3 { color: var(--accent); margin-bottom: 12px; font-size: 1.08em; }
+        .t-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .t-btn { width: 100%; padding: 10px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .t-out { margin-top: 12px; padding: 12px; background: var(--bg-input); border-radius: 8px; border-left: 4px solid var(--success); color: #a7f3d0; font-size: 0.92em; line-height: 1.5; }
+        .sci-display { width: 100%; padding: 12px; background: #02040a; border: 1px solid var(--border-light); border-radius: 8px; color: var(--accent); font-family: monospace; font-size: 1.4em; text-align: right; margin-bottom: 10px; }
+        .sci-keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+        .s-key { padding: 10px 4px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 6px; color: white; font-weight: 700; cursor: pointer; }
+        .s-key:hover { border-color: var(--primary); }
+        .sol-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85em; margin-top: 10px; }
+        .sol-table th, .sol-table td { border: 1px solid var(--border-light); padding: 8px; }
+        .sol-table th { background: var(--bg-input); color: var(--accent); }
+        .sol-R { background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: bold; }
+        .sol-M { background: rgba(250, 204, 21, 0.2); color: #facc15; font-weight: bold; }
+        .sol-N { background: rgba(239, 68, 68, 0.2); color: #f87171; font-weight: bold; }
+        .scratchpad { width: 100%; height: 400px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 10px; padding: 16px; color: white; font-family: monospace; font-size: 1em; line-height: 1.6; }
+        @media (max-width: 850px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; position: relative; }
+            .main-content { margin-left: 0; padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="logo-box">
+        <div class="logo-icon">⚡</div>
+        <div class="logo-text">
+            <h1>ІНТЕЛЕКТ <span>OS</span></h1>
+            <p>Навчальна платформа</p>
+        </div>
+    </div>
+
+    <div class="user-card">
+        <div class="user-avatar" id="uAvatar">У</div>
+        <div>
+            <div class="user-name" id="uName" onclick="setNick()">Учень Інтелекту ✏️</div>
+            <div class="user-rank" id="uRank">Рівень 1 • Новачок (0 балів)</div>
+        </div>
+    </div>
+
+    <div class="nav-title">Категорії робіт</div>
+    <button class="nav-item active" onclick="openTab('works', 'all', this)"><span>📂 Усі матеріали</span><span class="nav-badge" id="b-all">0</span></button>
+    <button class="nav-item" onclick="openTab('works', 'Контр', this)"><span>🔥 Контрольні</span><span class="nav-badge" id="b-Контр">0</span></button>
+    <button class="nav-item" onclick="openTab('works', 'ГДЗ', this)"><span>📘 ГДЗ (Зошити)</span><span class="nav-badge" id="b-ГДЗ">0</span></button>
+    <button class="nav-item" onclick="openTab('works', 'Самостійні', this)"><span>⚡ Самостійні</span><span class="nav-badge" id="b-Самостійні">0</span></button>
+    <button class="nav-item" onclick="openTab('works', 'Екзамени', this)"><span>🎓 Екзамени / НМТ</span><span class="nav-badge" id="b-Екзамени">0</span></button>
+    <button class="nav-item" onclick="openTab('works', 'saved', this)"><span>⭐ Збережені</span><span class="nav-badge" id="b-saved">0</span></button>
+
+    <div class="nav-title">Інструменти</div>
+    <button class="nav-item tool-btn" onclick="openTab('math', '', this)"><span>🧮 Калькулятори (Математика)</span></button>
+    <button class="nav-item tool-btn" onclick="openTab('sci', '', this)"><span>🧪 Фізика, Хімія та Розчинність</span></button>
+    <button class="nav-item tool-btn" onclick="openTab('formulas', '', this)"><span>📐 Шпаргалка формул</span></button>
+    <button class="nav-item tool-btn" onclick="openTab('notes', '', this)"><span>📝 Особиста чернетка</span></button>
+
+    <div class="widget-timer">
+        <div style="font-size:0.75em; color:var(--muted); font-weight:700;">⏱️ ТАЙМЕР УРОКУ</div>
+        <div class="timer-clock" id="clock">45:00</div>
+        <div class="timer-controls">
+            <button class="btn-mini" onclick="tAct('start')">▶</button>
+            <button class="btn-mini" onclick="tAct('pause')">⏸</button>
+            <button class="btn-mini" onclick="tAct('45')">45хв</button>
+            <button class="btn-mini" onclick="tAct('15')">15хв</button>
+        </div>
+    </div>
+
+    <div class="db-actions">
+        <button class="btn-db" onclick="exportDB()">💾 Скачати базу (.json)</button>
+        <button class="btn-db" onclick="document.getElementById('impFile').click()">📥 Завантажити базу друга</button>
+        <input type="file" id="impFile" style="display:none" accept=".json" onchange="importDB(event)">
+    </div>
+</aside>
+<main class="main-content" id="mainRoot"></main>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('titanium_db')) || [];
+    let savedIds = JSON.parse(localStorage.getItem('titanium_saved')) || [];
+    let user = JSON.parse(localStorage.getItem('titanium_user')) || { name: 'Учень Інтелекту', pts: 0 };
+    let curView = 'works';
+    let curCat = 'all';
+    let curGrade = 'all';
+    let searchQuery = '';
+    let formOpen = false;
+
+    function mk(tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text !== undefined) el.textContent = text;
+        return el;
+    }
+
+    function updateProfile() {
+        document.getElementById('uName').textContent = user.name + ' ✏️';
+        document.getElementById('uAvatar').textContent = user.name.charAt(0).toUpperCase();
+        const lvl = Math.floor(user.pts / 30) + 1;
+        const ranks = ['Новачок', 'Знавець', 'Відмінник', 'Геній Інтелекту', 'Легенда'];
+        const rankName = ranks[Math.min(lvl - 1, ranks.length - 1)];
+        document.getElementById('uRank').textContent = 'Рівень ' + lvl + ' • ' + rankName + ' (' + user.pts + ' балів)';
+        localStorage.setItem('titanium_user', JSON.stringify(user));
+    }
+
+    function setNick() {
+        const n = prompt('Введи свій нікнейм:', user.name);
+        if (n && n.trim()) {
+            user.name = n.trim();
+            updateProfile();
+        }
+    }
+
+    function updateBadges() {
+        document.getElementById('b-all').textContent = db.length;
+        document.getElementById('b-saved').textContent = savedIds.length;
+        ['Контр', 'ГДЗ', 'Самостійні', 'Екзамени'].forEach(c => {
+            document.getElementById('b-' + c).textContent = db.filter(w => w.cat === c).length;
+        });
+    }
+
+    function saveDB() {
+        localStorage.setItem('titanium_db', JSON.stringify(db));
+        updateBadges();
+    }
+
+    function openTab(sec, cat, btn) {
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active', 'active-tool'));
+        if (btn) btn.classList.add(sec === 'works' ? 'active' : 'active-tool');
+        curView = sec;
+        if (sec === 'works') curCat = cat;
+        renderApp();
+    }
+</script>
+<script>
+    function buildWorksView(root) {
+        const header = mk('div', 'top-header');
+        const sInp = mk('input', 'search-input');
+        sInp.placeholder = 'Пошук по темі, предмету, варіанту або автору...';
+        sInp.value = searchQuery;
+        sInp.oninput = (e) => { searchQuery = e.target.value; renderListOnly(); };
+
+        const addBtn = mk('button', 'btn-add-main', formOpen ? '✖ Закрити форму' : '➕ Додати відповіді');
+        addBtn.onclick = () => { formOpen = !formOpen; renderApp(); };
+
+        header.append(sInp, addBtn);
+        root.appendChild(header);
+
+        const strip = mk('div', 'grade-strip');
+        ['all', '5 клас', '6 клас', '7 клас', '8 клас', '9 клас', '10 клас', '11 клас'].forEach(g => {
+            const pill = mk('button', 'pill' + (curGrade === g ? ' active' : ''), g === 'all' ? 'Всі класи' : g);
+            pill.onclick = () => { curGrade = g; renderApp(); };
+            strip.appendChild(pill);
+        });
+        root.appendChild(strip);
+
+        if (formOpen) {
+            const panel = mk('div', 'publish-panel');
+            panel.style.display = 'block';
+            const titleH = mk('h3', '', '✍️ Опублікувати нову роботу');
+            titleH.style.color = 'var(--accent)';
+            titleH.style.marginBottom = '14px';
+
+            const grid = mk('div', 'form-grid');
+            const selCat = mk('select', 'input-ctrl');
+            [['Контр', '🔥 Контрольна робота'], ['ГДЗ', '📘 ГДЗ (Робочий зошит)'], ['Самостійні', '⚡ Самостійна робота'], ['Екзамени', '🎓 Екзамени / НМТ']].forEach(o => {
+                const opt = mk('option', '', o[1]);
+                opt.value = o[0];
+                selCat.appendChild(opt);
+            });
+
+            const selGrade = mk('select', 'input-ctrl');
+            ['5 клас', '6 клас', '7 клас', '8 клас', '9 клас', '10 клас', '11 клас'].forEach(g => {
+                const opt = mk('option', '', g);
+                opt.value = g;
+                if (g === '8 клас') opt.selected = true;
+                selGrade.appendChild(opt);
+            });
+
+            const inpSubj = mk('input', 'input-ctrl');
+            inpSubj.placeholder = 'Предмет (Алгебра, Фізика...)';
+
+            grid.append(selCat, selGrade, inpSubj);
+
+            const inpTitle = mk('input', 'input-ctrl');
+            inpTitle.placeholder = 'Назва (напр. Контрольна №3, Варіант 1 або Частина 2, стор. 14)';
+            inpTitle.style.marginBottom = '10px';
+
+            const inpBody = mk('textarea', 'input-ctrl');
+            inpBody.rows = 6;
+            inpBody.placeholder = 'Впиши сюди відповіді, розв’язання або тести (1-А, 2-Б, 3-В...)...';
+            inpBody.style.marginBottom = '12px';
+
+            const saveBtn = mk('button', 'btn-save', 'Опублікувати (+10 балів) ✅');
+            saveBtn.onclick = () => {
+                if (!inpSubj.value.trim() || !inpTitle.value.trim() || !inpBody.value.trim()) {
+                    alert('Заповни Предмет, Назву та Відповіді!');
+                    return;
+                }
+                db.unshift({
+                    id: Date.now(),
+                    cat: selCat.value,
+                    grade: selGrade.value,
+                    subj: inpSubj.value.trim(),
+                    title: inpTitle.value.trim(),
+                    body: inpBody.value.trim(),
+                    author: user.name,
+                    date: new Date().toLocaleDateString('uk-UA'),
+                    likes: 0,
+                    comments: []
+                });
+                user.pts += 10;
+                updateProfile();
+                saveDB();
+                formOpen = false;
+                renderApp();
+            };
+
+            panel.append(titleH, grid, inpTitle, inpBody, saveBtn);
+            root.appendChild(panel);
+        }
+
+        const listWrap = mk('div');
+        listWrap.id = 'cardsWrap';
+        root.appendChild(listWrap);
+        renderListOnly();
+    }
+</script>
+<script>
+    function renderListOnly() {
+        const wrap = document.getElementById('cardsWrap');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        const q = searchQuery.toLowerCase();
+
+        const filtered = db.filter(w => {
+            if (curCat === 'saved' && !savedIds.includes(w.id)) return false;
+            if (curCat !== 'all' && curCat !== 'saved' && w.cat !== curCat) return false;
+            if (curGrade !== 'all' && w.grade !== curGrade) return false;
+            return (w.title + ' ' + w.subj + ' ' + w.body + ' ' + w.author).toLowerCase().includes(q);
+        });
+
+        if (filtered.length === 0) {
+            const empty = mk('div', 'empty-hub');
+            const h2 = mk('h2', '', '📭 У цій категорії поки що порожньо');
+            const p = mk('p', '', 'Ніхто ще не додав відповідей. Натисни жовту кнопку «➕ Додати відповіді» зверху, щоб опублікувати роботу!');
+            const btn = mk('button', 'btn-add-main', '➕ Додати першу роботу');
+            btn.style.margin = '0 auto';
+            btn.onclick = () => { formOpen = true; renderApp(); };
+            empty.append(h2, p, btn);
+            wrap.appendChild(empty);
+            return;
+        }
+
+        filtered.forEach(w => {
+            const card = mk('div', 'work-item');
+            card.setAttribute('data-cat', w.cat);
+
+            const top = mk('div');
+            top.append(
+                mk('span', 'badge cat-' + w.cat, w.cat),
+                mk('span', 'badge badge-info', w.grade),
+                mk('span', 'badge badge-info', w.subj)
+            );
+            const dateSpan = mk('span', '', '📅 ' + w.date);
+            dateSpan.style.cssText = 'color:var(--muted); font-size:0.82em; float:right;';
+            top.appendChild(dateSpan);
+
+            const title = mk('div', 'item-title', w.title);
+            const sub = mk('div', 'item-sub', '👤 Автор: ' + w.author);
+
+            const drawer = mk('div', 'ans-drawer', w.body);
+
+            const actions = mk('div', 'item-actions');
+            const btnOpen = mk('button', 'btn-act btn-view', '👀 Відкрити відповіді');
+            btnOpen.onclick = () => {
+                drawer.style.display = (drawer.style.display === 'block') ? 'none' : 'block';
+            };
+
+            const btnLike = mk('button', 'btn-act', '👍 Корисно (' + w.likes + ')');
+            btnLike.onclick = () => {
+                w.likes++;
+                user.pts += 2;
+                updateProfile();
+                saveDB();
+                renderListOnly();
+            };
+
+            const isSaved = savedIds.includes(w.id);
+            const btnSave = mk('button', 'btn-act', isSaved ? '⭐ Збережено' : '☆ В закладки');
+            if (isSaved) btnSave.style.cssText = 'color:var(--accent); border-color:var(--accent);';
+            btnSave.onclick = () => {
+                if (savedIds.includes(w.id)) savedIds = savedIds.filter(x => x !== w.id);
+                else savedIds.push(w.id);
+                localStorage.setItem('titanium_saved', JSON.stringify(savedIds));
+                updateBadges();
+                renderListOnly();
+            };
+
+            const btnCopy = mk('button', 'btn-act', '📋 Копіювати');
+            btnCopy.onclick = () => {
+                navigator.clipboard.writeText(w.title + ' (' + w.subj + '):\n' + w.body);
+                alert('Відповіді скопійовано!');
+            };
+
+            const btnDel = mk('button', 'btn-act btn-del', '🗑️');
+            btnDel.onclick = () => {
+                if (confirm('Видалити цю роботу?')) {
+                    db = db.filter(x => x.id !== w.id);
+                    saveDB();
+                    renderListOnly();
+                }
+            };
+
+            actions.append(btnOpen, btnLike, btnSave, btnCopy, btnDel);
+
+            // Коментарі всередині розгорнутої відповіді
+            const commBox = mk('div', 'comments-box');
+            const commTitle = mk('div', '', '💬 Коментарі (' + w.comments.length + '):');
+            commTitle.style.cssText = 'font-size:0.85em; color:var(--muted); margin-bottom:8px;';
+            commBox.appendChild(commTitle);
+
+            w.comments.forEach(c => {
+                const cItem = mk('div', 'comment-item', c.author + ': ' + c.text);
+                commBox.appendChild(cItem);
+            });
+
+            const cRow = mk('div');
+            cRow.style.cssText = 'display:flex; gap:6px; margin-top:8px;';
+            const cInp = mk('input', 'input-ctrl');
+            cInp.style.padding = '8px';
+            cInp.placeholder = 'Написати уточнення або коментар...';
+            const cBtn = mk('button', 'btn-act btn-view', 'Надіслати');
+            cBtn.onclick = () => {
+                if (!cInp.value.trim()) return;
+                w.comments.push({ author: user.name, text: cInp.value.trim() });
+                user.pts += 3;
+                updateProfile();
+                saveDB();
+                renderListOnly();
+            };
+            cRow.append(cInp, cBtn);
+            commBox.appendChild(cRow);
+            drawer.appendChild(commBox);
+
+            card.append(top, title, sub, actions, drawer);
+            wrap.appendChild(card);
+        });
+    }
+</script>
+<script>
+    function buildMathView(root) {
+        const h2 = mk('h2', '', '🧮 Інженерні та математичні калькулятори');
+        h2.style.marginBottom = '18px';
+        root.appendChild(h2);
+
+        const grid = mk('div', 'tools-grid');
+
+        // 1. Науковий калькулятор
+        const box1 = mk('div', 'tool-box');
+        box1.appendChild(mk('h3', '', '🔢 Науковий калькулятор'));
+        const disp = mk('input', 'sci-display');
+        disp.readOnly = true;
+        disp.value = '0';
+        let expr = '';
+
+        const keysGrid = mk('div', 'sci-keys');
+        const keys = [
+            '7','8','9','/','C',
+            '4','5','6','*','√',
+            '1','2','3','-','x²',
+            '0','.','sin','+','='
+        ];
+
+        keys.forEach(k => {
+            const btn = mk('button', 's-key', k);
+            if (k === 'C') btn.style.color = '#f87171';
+            if (k === '=') btn.style.background = 'var(--success)';
+            btn.onclick = () => {
+                if (k === 'C') { expr = ''; disp.value = '0'; }
+                else if (k === '=') {
+                    try { expr = eval(expr).toString(); disp.value = expr; }
+                    catch { disp.value = 'Помилка'; expr = ''; }
+                } else if (k === '√') {
+                    const v = parseFloat(expr || disp.value);
+                    if (!isNaN(v)) { expr = Math.sqrt(v).toFixed(4).replace(/\.?0+$/, ''); disp.value = expr; }
+                } else if (k === 'x²') {
+                    const v = parseFloat(expr || disp.value);
+                    if (!isNaN(v)) { expr = (v * v).toString(); disp.value = expr; }
+                } else if (k === 'sin') {
+                    const v = parseFloat(expr || disp.value);
+                    if (!isNaN(v)) { expr = Math.sin(v * Math.PI / 180).toFixed(4).replace(/\.?0+$/, ''); disp.value = expr; }
+                } else {
+                    expr += k;
+                    disp.value = expr;
+                }
+            };
+            keysGrid.appendChild(btn);
+        });
+        box1.append(disp, keysGrid);
+
+        // 2. Квадратне рівняння
+        const box2 = mk('div', 'tool-box');
+        box2.appendChild(mk('h3', '', '📐 Квадратне рівняння (ax² + bx + c = 0)'));
+        const row2 = mk('div', 't-row');
+        const iA = mk('input', 'input-ctrl'); iA.type = 'number'; iA.value = '1';
+        const iB = mk('input', 'input-ctrl'); iB.type = 'number'; iB.value = '-5';
+        const iC = mk('input', 'input-ctrl'); iC.type = 'number'; iC.value = '6';
+        row2.append(iA, mk('span', '', 'x²+'), iB, mk('span', '', 'x+'), iC, mk('span', '', '=0'));
+        
+        const out2 = mk('div', 't-out', 'Введіть коефіцієнти та натисніть кнопку');
+        const btn2 = mk('button', 't-btn', 'Знайти дискримінант і корені');
+        btn2.onclick = () => {
+            const a = +iA.value, b = +iB.value, c = +iC.value;
+            if (!a) { out2.textContent = 'Помилка: a не може дорівнювати 0'; return; }
+            const D = b*b - 4*a*c;
+            if (D < 0) out2.textContent = 'D = ' + D + ' (< 0). Дійсних коренів немає.';
+            else if (D === 0) out2.textContent = 'D = 0. Один корінь: x = ' + (-b/(2*a)).toFixed(2);
+            else {
+                const x1 = ((-b + Math.sqrt(D))/(2*a)).toFixed(2);
+                const x2 = ((-b - Math.sqrt(D))/(2*a)).toFixed(2);
+                out2.textContent = 'D = ' + D + ' | x₁ = ' + x1 + ' ; x₂ = ' + x2;
+            }
+        };
+        box2.append(row2, btn2, out2);
+
+        // 3. Теорема Піфагора
+        const box3 = mk('div', 'tool-box');
+        box3.appendChild(mk('h3', '', '📏 Теорема Піфагора та Площа'));
+        const row3 = mk('div', 't-row');
+        const pA = mk('input', 'input-ctrl'); pA.type = 'number'; pA.value = '6';
+        const pB = mk('input', 'input-ctrl'); pB.type = 'number'; pB.value = '8';
+        row3.append(mk('span', '', 'Катет a:'), pA, mk('span', '', 'Катет b:'), pB);
+        const out3 = mk('div', 't-out', 'Результат з’явиться тут');
+        const btn3 = mk('button', 't-btn', 'Обчислити гіпотенузу та площу');
+        btn3.onclick = () => {
+            const a = +pA.value, b = +pB.value;
+            if (a <= 0 || b <= 0) { out3.textContent = 'Введіть додатні числа!'; return; }
+            const c = Math.sqrt(a*a + b*b);
+            out3.textContent = 'Гіпотенуза c = ' + c.toFixed(2) + ' | Площа S = ' + ((a*b)/2).toFixed(2);
+        };
+        box3.append(row3, btn3, out3);
+
+        // 4. Калькулятор оцінок
+        const box4 = mk('div', 'tool-box');
+        box4.appendChild(mk('h3', '', '🎓 Калькулятор оцінок (Середній бал)'));
+        const row4 = mk('div', 't-row');
+        const gIn = mk('input', 'input-ctrl'); gIn.placeholder = 'Оцінки через пробіл (напр. 10 11 9 12 8)';
+        row4.appendChild(gIn);
+        const out4 = mk('div', 't-out', 'Введіть оцінки з журналу');
+        const btn4 = mk('button', 't-btn', 'Порахувати середній бал');
+        btn4.onclick = () => {
+            const nums = gIn.value.split(/[\s,;]+/).map(Number).filter(n => n > 0);
+            if (!nums.length) { out4.textContent = 'Введіть хоча б одну оцінку!'; return; }
+            const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
+            out4.textContent = 'Середній бал: ' + avg.toFixed(2) + ' (Округлення: ' + Math.round(avg) + ')';
+        };
+        box4.append(row4, btn4, out4);
+
+        grid.append(box1, box2, box3, box4);
+        root.appendChild(grid);
+    }
+</script>
+<script>
+    function buildSciView(root) {
+        const h2 = mk('h2', '', '🧪 Лабораторія: Фізика, Хімія та Розчинність');
+        h2.style.marginBottom = '18px';
+        root.appendChild(h2);
+
+        const grid = mk('div', 'tools-grid');
+
+        // 1. Масова частка (Хімія)
+        const box1 = mk('div', 'tool-box');
+        box1.appendChild(mk('h3', '', '⚗️ Масова частка речовини в розчині'));
+        const r1a = mk('div', 't-row');
+        const m1 = mk('input', 'input-ctrl'); m1.type = 'number'; m1.value = '25';
+        r1a.append(mk('span', '', 'm(речовини) г:'), m1);
+        const r1b = mk('div', 't-row');
+        const m2 = mk('input', 'input-ctrl'); m2.type = 'number'; m2.value = '250';
+        r1b.append(mk('span', '', 'm(розчину) г:'), m2);
+        const out1 = mk('div', 't-out', 'w = (m_реч / m_розч) · 100%');
+        const btn1 = mk('button', 't-btn', 'Обчислити w (%)');
+        btn1.onclick = () => {
+            if (+m2.value > 0) out1.textContent = 'Масова частка: ' + ((+m1.value / +m2.value) * 100).toFixed(2) + '%';
+        };
+        box1.append(r1a, r1b, btn1, out1);
+
+        // 2. Конвертер величин СІ (Фізика)
+        const box2 = mk('div', 'tool-box');
+        box2.appendChild(mk('h3', '', '⚡ Конвертер величин у систему СІ'));
+        const r2 = mk('div', 't-row');
+        const vIn = mk('input', 'input-ctrl'); vIn.type = 'number'; vIn.value = '72';
+        const vSel = mk('select', 'input-ctrl');
+        [['kmh','км/год ➔ м/с'],['ms','м/с ➔ км/год'],['ck','°C ➔ Кельвіни (K)'],['gk','Грами ➔ Кілограми']].forEach(o => {
+            const opt = mk('option', '', o[0]);
+            opt.value = o[1]; opt.textContent = o[0];
+            vSel.appendChild(opt);
+        });
+        // Виправлення підписів селекту
+        vSel.innerHTML = '';
+        [['kmh','км/год ➔ м/с'],['ms','м/с ➔ км/год'],['ck','°C ➔ Кельвіни (K)'],['gk','Грами ➔ Кілограми']].forEach(o => {
+            const opt = mk('option', '', o[1]);
+            opt.value = o[0];
+            vSel.appendChild(opt);
+        });
+        r2.append(vIn, vSel);
+        const out2 = mk('div', 't-out', '72 км/год = 20 м/с');
+        const btn2 = mk('button', 't-btn', 'Перевести в СІ');
+        btn2.onclick = () => {
+            const v = +vIn.value, t = vSel.value;
+            if (t === 'kmh') out2.textContent = v + ' км/год = ' + (v/3.6).toFixed(2) + ' м/с';
+            if (t === 'ms') out2.textContent = v + ' м/с = ' + (v*3.6).toFixed(2) + ' км/год';
+            if (t === 'ck') out2.textContent = v + ' °C = ' + (v+273.15).toFixed(2) + ' K';
+            if (t === 'gk') out2.textContent = v + ' г = ' + (v/1000).toFixed(4) + ' кг';
+        };
+        box2.append(r2, btn2, out2);
+        grid.append(box1, box2);
+        root.appendChild(grid);
+
+        // 3. Таблиця розчинності
+        const tblBox = mk('div', 'tool-box');
+        tblBox.style.marginTop = '20px';
+        tblBox.appendChild(mk('h3', '', '📊 Таблиця розчинності (Р — розчинна, М — малорозчинна, Н — нерозчинна осад)'));
+        const wrap = mk('div');
+        wrap.style.overflowX = 'auto';
+        const tbl = mk('table', 'sol-table');
+        const rowsData = [
+            ['Іони','H⁺','Na⁺/K⁺','Ca²⁺','Ba²⁺','Mg²⁺','Zn²⁺','Fe²⁺','Fe³⁺','Cu²⁺','Ag⁺'],
+            ['OH⁻','H₂O','Р','М','Р','Н','Н','Н','Н','Н','—'],
+            ['Cl⁻','Р','Р','Р','Р','Р','Р','Р','Р','Р','Н (осад)'],
+            ['SO₄²⁻','Р','Р','М','Н (осад)','Р','Р','Р','Р','Р','М'],
+            ['NO₃⁻','Р','Р','Р','Р','Р','Р','Р','Р','Р','Р'],
+            ['CO₃²⁻','H₂O+CO₂↑','Р','Н','Н','Н','Н','Н','—','—','Н'],
+            ['PO₄³⁻','Р','Р','Н','Н','Н','Н','Н','Н','Н','Н']
+        ];
+        rowsData.forEach((r, idx) => {
+            const tr = mk('tr');
+            r.forEach((cell, cIdx) => {
+                const td = mk(idx === 0 || cIdx === 0 ? 'th' : 'td', '', cell);
+                if (cell === 'Р') td.className = 'sol-R';
+                if (cell === 'М') td.className = 'sol-M';
+                if (cell.startsWith('Н')) td.className = 'sol-N';
+                tr.appendChild(td);
+            });
+            tbl.appendChild(tr);
+        });
+        wrap.appendChild(tbl);
+        tblBox.appendChild(wrap);
+        root.appendChild(tblBox);
+    }
+
+    function buildFormulasView(root) {
+        const h2 = mk('h2', '', '📐 Шпаргалка основних формул');
+        h2.style.marginBottom = '18px';
+        root.appendChild(h2);
+
+        const grid = mk('div', 'tools-grid');
+        const sections = [
+            { title: '📘 Алгебра', lines: ['a² - b² = (a - b)(a + b)', '(a ± b)² = a² ± 2ab + b²', 'D = b² - 4ac;  x₁,₂ = (-b ± √D) / 2a', 'Вієта: x₁ + x₂ = -b;  x₁ · x₂ = c', 'Арифм. прогр.: aₙ = a₁ + d(n - 1)', 'Геом. прогр.: bₙ = b₁ · qⁿ⁻¹'] },
+            { title: '📐 Геометрія', lines: ['Піфагор: c² = a² + b²', 'Площа трикутника: S = ½ · a · h', 'Формула Герона: S = √(p(p-a)(p-b)(p-c))', 'Площа круга: S = πR²;  Довжина: C = 2πR', 'Теорема косинусів: c² = a² + b² - 2ab·cosγ', 'Теорема синусів: a/sinα = b/sinβ = 2R'] },
+            { title: '⚡ Фізика та Хімія', lines: ['Закон Ома: I = U / R', 'Кількість теплоти: Q = c · m · Δt', '2-й закон Ньютона: F = m · a', 'Кінетична енергія: Eₖ = (m · v²) / 2', 'Хімія (молі): n = m / M = V / 22.4', 'Густина: ρ = m / V'] }
+        ];
+
+        sections.forEach(s => {
+            const box = mk('div', 'tool-box');
+            box.appendChild(mk('h3', '', s.title));
+            s.lines.forEach(l => {
+                const p = mk('div', '', '• ' + l);
+                p.style.cssText = 'font-family:monospace; margin-bottom:8px; color:#e2e8f0;';
+                box.appendChild(p);
+            });
+            grid.appendChild(box);
+        });
+        root.appendChild(grid);
+    }
+
+    function buildNotesView(root) {
+        const h2 = mk('h2', '', '📝 Особиста чернетка (автозбереження)');
+        h2.style.marginBottom = '8px';
+        const p = mk('p', '', 'Записуй сюди розв’язання під час контрольної — текст автоматично зберігається в пам’яті.');
+        p.style.cssText = 'color:var(--muted); margin-bottom:15px;';
+        const area = mk('textarea', 'scratchpad');
+        area.placeholder = 'Пиши свої розрахунки, формули або підказки тут...';
+        area.value = localStorage.getItem('titanium_notes') || '';
+        area.oninput = () => localStorage.setItem('titanium_notes', area.value);
+        root.append(h2, p, area);
+    }
+
+    function renderApp() {
+        const root = document.getElementById('mainRoot');
+        root.innerHTML = '';
+        if (curView === 'works') buildWorksView(root);
+        if (curView === 'math') buildMathView(root);
+        if (curView === 'sci') buildSciView(root);
+        if (curView === 'formulas') buildFormulasView(root);
+        if (curView === 'notes') buildNotesView(root);
+    }
+
+    // Експорт / Імпорт бази
+    function exportDB() {
+        if (!db.length) return alert('База порожня!');
+        const a = document.createElement('a');
+        a.href = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(db));
+        a.download = 'intellect_os_baza.json';
+        a.click();
+    }
+
+    function importDB(e) {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => {
+            try {
+                const arr = JSON.parse(ev.target.result);
+                if (Array.isArray(arr)) {
+                    const ids = new Set(db.map(x => x.id));
+                    let added = 0;
+                    arr.forEach(x => { if (!ids.has(x.id)) { db.unshift(x); added++; } });
+                    saveDB(); renderApp();
+                    alert('Додано нових робіт: ' + added);
+                }
+            } catch { alert('Помилка читання файлу!'); }
+        };
+        r.readAsText(f);
+    }
+
+    // Таймер уроку
+    let secLeft = 45 * 60, tInt = null;
+    function tAct(cmd) {
+        if (cmd === 'start' && !tInt) tInt = setInterval(() => {
+            if (secLeft > 0) { secLeft--; drawClock(); } else { clearInterval(tInt); alert('Час вийшов!'); }
+        }, 1000);
+        if (cmd === 'pause') { clearInterval(tInt); tInt = null; }
+        if (cmd === '45') { tAct('pause'); secLeft = 45 * 60; drawClock(); }
+        if (cmd === '15') { tAct('pause'); secLeft = 15 * 60; drawClock(); }
+    }
+    function drawClock() {
+        const m = String(Math.floor(secLeft / 60)).padStart(2, '0');
+        const s = String(secLeft % 60).padStart(2, '0');
+        document.getElementById('clock').textContent = m + ':' + s;
+    }
+
+   
+    // Старт системи
+    updateProfile();
+    updateBadges();
+    renderApp();
+
+    // --- ХМАРНА СИНХРОНІЗАЦІЯ FIREBASE ---
+    const CLOUD_URL = "https://study-hub-ua-default-rtdb.europe-west1.firebasedatabase.app";
+
+
+    async function syncFromCloud() {
+        try {
+            const res = await fetch(CLOUD_URL + "/works.json");
+            const data = await res.json();
+            if (data) {
+                db = Object.keys(data).map(k => ({ ...data[k], fbKey: k })).reverse();
+            } else {
+                db = [];
+            }
+            updateBadges();
+            if (curView === 'works') renderListOnly();
+        } catch (e) {
+            console.log("Очікування мережі...");
+        }
+    }
+
+    saveDB = async function() {
+        updateBadges();
+        const latest = db.at(0);
+        if (latest && !latest.fbKey) {
+            await fetch(CLOUD_URL + "/works.json", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(latest)
+            });
+            await syncFromCloud();
+        }
+    };
+
+    setInterval(syncFromCloud, 8000);
+    syncFromCloud();
+
+</script>
+</body>
+</html>
+
