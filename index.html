@@ -272,15 +272,64 @@
             inpTitle.placeholder = 'Назва (напр. Контрольна №3, Варіант 1 або Частина 2, стор. 14)';
             inpTitle.style.marginBottom = '10px';
 
-            const inpBody = mk('textarea', 'input-ctrl');
+                        const inpBody = mk('textarea', 'input-ctrl');
             inpBody.rows = 6;
             inpBody.placeholder = 'Впиши сюди відповіді, розв’язання або тести (1-А, 2-Б, 3-В...)...';
             inpBody.style.marginBottom = '12px';
 
+                        // --- БЛОК "+" ДЛЯ ДОДАВАННЯ ДО 10 ФОТО ---
+            let attachedImg = '';
+            let photosArr = [];
+            const imgWrap = mk('div');
+            imgWrap.style.cssText = 'display:flex; align-items:center; gap:12px; margin-bottom:14px;';
+
+            const plusBtn = mk('button', '', '+');
+            plusBtn.type = 'button';
+            plusBtn.style.cssText = 'width:50px; height:50px; border:2px dashed var(--accent); border-radius:10px; background:rgba(250,204,21,0.1); color:var(--accent); font-size:28px; font-weight:bold; cursor:pointer; flex-shrink:0;';
+
+            const imgHint = mk('span', '', 'Додати фото (до 10 шт.)');
+            imgHint.style.cssText = 'font-size:0.88em; color:var(--muted);';
+
+            const fileInp = mk('input');
+            fileInp.type = 'file';
+            fileInp.accept = 'image/*';
+            fileInp.multiple = true;
+            fileInp.style.display = 'none';
+
+            plusBtn.onclick = () => fileInp.click();
+            fileInp.onchange = (e) => {
+                const files = Array.from(e.target.files).slice(0, 10 - photosArr.length);
+                files.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const image = new Image();
+                        image.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const maxW = 800;
+                            const scale = image.width > maxW ? maxW / image.width : 1;
+                            canvas.width = image.width * scale;
+                            canvas.height = image.height * scale;
+                            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                            photosArr.push(canvas.toDataURL('image/jpeg', 0.7));
+                            attachedImg = photosArr.join('|||');
+                            plusBtn.textContent = photosArr.length;
+                            plusBtn.style.borderColor = 'var(--success)';
+                            plusBtn.style.color = 'var(--success)';
+                            imgHint.textContent = 'Додано фото: ' + photosArr.length + ' з 10';
+                        };
+                        image.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            };
+            imgWrap.append(plusBtn, imgHint, fileInp);
+            // ------------------------------------
+
+
             const saveBtn = mk('button', 'btn-save', 'Опублікувати (+10 балів) ✅');
             saveBtn.onclick = () => {
-                if (!inpSubj.value.trim() || !inpTitle.value.trim() || !inpBody.value.trim()) {
-                    alert('Заповни Предмет, Назву та Відповіді!');
+                if (!inpSubj.value.trim() || !inpTitle.value.trim() || (!inpBody.value.trim() && !attachedImg)) {
+                    alert('Заповни Предмет, Назву та Відповіді (або прикріпи фото)!');
                     return;
                 }
                 db.unshift({
@@ -290,6 +339,7 @@
                     subj: inpSubj.value.trim(),
                     title: inpTitle.value.trim(),
                     body: inpBody.value.trim(),
+                    img: attachedImg,
                     author: user.name,
                     date: new Date().toLocaleDateString('uk-UA'),
                     likes: 0,
@@ -302,7 +352,8 @@
                 renderApp();
             };
 
-            panel.append(titleH, grid, inpTitle, inpBody, saveBtn);
+            panel.append(titleH, grid, inpTitle, inpBody, imgWrap, saveBtn);
+
             root.appendChild(panel);
         }
 
@@ -356,6 +407,17 @@
             const sub = mk('div', 'item-sub', '👤 Автор: ' + w.author);
 
             const drawer = mk('div', 'ans-drawer', w.body);
+                if (w.img) {
+                w.img.split('|||').forEach(src => {
+                    const pic = mk('img');
+                    pic.src = src;
+                    pic.style.cssText = 'display:block; max-width:100%; max-height:450px; border-radius:8px; margin-top:12px; border:1px solid var(--border-light); cursor:pointer;';
+                    pic.onclick = () => window.open(src, '_blank');
+                    drawer.appendChild(pic);
+                });
+            }
+
+
 
             const actions = mk('div', 'item-actions');
             const btnOpen = mk('button', 'btn-act btn-view', '👀 Відкрити відповіді');
