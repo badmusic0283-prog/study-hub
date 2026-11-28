@@ -29,6 +29,7 @@
         .logo-text h1 { font-size: 1.15em; font-weight: 900; }
         .logo-text h1 span { color: var(--accent); }
         .logo-text p { font-size: 0.75em; color: var(--muted); }
+        .cloud-status { font-size: 0.76em; padding: 6px 10px; border-radius: 8px; background: var(--bg-surface); border: 1px solid var(--border-light); margin-bottom: 12px; color: var(--muted); text-align: center; font-weight: 600; }
         .user-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
         .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: 900; color: white; flex-shrink: 0; }
         .user-name { font-size: 0.9em; font-weight: 700; cursor: pointer; }
@@ -59,11 +60,12 @@
         .grade-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; background: var(--bg-sidebar); padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border); }
         .pill { padding: 6px 14px; border-radius: 20px; background: var(--bg-surface); border: 1px solid var(--border-light); color: var(--muted); font-size: 0.85em; font-weight: 600; cursor: pointer; }
         .pill.active { background: var(--primary); color: white; border-color: var(--primary); }
-        .publish-panel { display: none; background: var(--bg-surface); border: 2px solid var(--accent); border-radius: 14px; padding: 22px; margin-bottom: 24px; }
+        .publish-panel { display: block; background: var(--bg-surface); border: 2px solid var(--accent); border-radius: 14px; padding: 22px; margin-bottom: 24px; }
         .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
         .input-ctrl { width: 100%; padding: 11px 13px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 8px; color: white; font-family: inherit; font-size: 0.94em; }
         .input-ctrl:focus { outline: none; border-color: var(--accent); }
-        .btn-save { padding: 11px 22px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .btn-save { padding: 12px 24px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: 800; font-size: 0.95em; cursor: pointer; }
+        .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
         .empty-hub { text-align: center; padding: 70px 20px; background: var(--bg-sidebar); border: 2px dashed var(--border-light); border-radius: 16px; }
         .empty-hub h2 { margin-bottom: 10px; }
         .empty-hub p { color: var(--muted); max-width: 500px; margin: 0 auto 20px auto; }
@@ -104,6 +106,9 @@
         .sol-M { background: rgba(250, 204, 21, 0.2); color: #facc15; font-weight: bold; }
         .sol-N { background: rgba(239, 68, 68, 0.2); color: #f87171; font-weight: bold; }
         .scratchpad { width: 100%; height: 400px; background: var(--bg-input); border: 1px solid var(--border-light); border-radius: 10px; padding: 16px; color: white; font-family: monospace; font-size: 1em; line-height: 1.6; }
+        .thumb-box { position: relative; width: 68px; height: 68px; }
+        .thumb-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid var(--success); }
+        .thumb-del { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); color: white; border: none; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         @media (max-width: 850px) {
             body { flex-direction: column; }
             .sidebar { width: 100%; height: auto; position: relative; }
@@ -120,6 +125,8 @@
             <p>Навчальна платформа</p>
         </div>
     </div>
+
+    <div class="cloud-status" id="cloudStatus">🟡 Підключення до хмари...</div>
 
     <div class="user-card">
         <div class="user-avatar" id="uAvatar">У</div>
@@ -163,8 +170,11 @@
 <main class="main-content" id="mainRoot"></main>
 
 <script>
+    const CLOUD_URL = "https://study-hub-ua-default-rtdb.europe-west1.firebasedatabase.app";
+
     let db = JSON.parse(localStorage.getItem('titanium_db')) || [];
     let savedIds = JSON.parse(localStorage.getItem('titanium_saved')) || [];
+    let openIds = new Set();
     let user = JSON.parse(localStorage.getItem('titanium_user')) || { name: 'Учень Інтелекту', pts: 0 };
     let curView = 'works';
     let curCat = 'all';
@@ -177,6 +187,14 @@
         if (cls) el.className = cls;
         if (text !== undefined) el.textContent = text;
         return el;
+    }
+
+    function setCloudStatus(text, color) {
+        const el = document.getElementById('cloudStatus');
+        if (el) {
+            el.textContent = text;
+            el.style.color = color || 'var(--muted)';
+        }
     }
 
     function updateProfile() {
@@ -205,9 +223,95 @@
         });
     }
 
-    function saveDB() {
-        localStorage.setItem('titanium_db', JSON.stringify(db));
+    function saveLocal() {
+        try {
+            localStorage.setItem('titanium_db', JSON.stringify(db));
+        } catch (e) {
+            console.warn('Локальне сховище заповнене, працюємо через хмару');
+        }
         updateBadges();
+    }
+
+    async function pushWorkToCloud(workObj) {
+        try {
+            const payload = { ...workObj };
+            delete payload.fbKey;
+            const res = await fetch(CLOUD_URL + "/works.json", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+                setCloudStatus('🔴 Хмара заблокована (перевір Rules у Firebase)', '#f87171');
+                return false;
+            }
+            const data = await res.json();
+            if (data && data.name) {
+                workObj.fbKey = data.name;
+                saveLocal();
+                setCloudStatus('🟢 Синхронізовано з хмарою', '#34d399');
+                return true;
+            }
+        } catch (e) {
+            setCloudStatus('🔴 Немає зв’язку з хмарою', '#f87171');
+        }
+        return false;
+    }
+
+    async function patchWorkInCloud(workObj) {
+        if (!workObj.fbKey) return;
+        try {
+            const payload = { ...workObj };
+            delete payload.fbKey;
+            await fetch(CLOUD_URL + "/works/" + workObj.fbKey + ".json", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+        } catch (e) {}
+    }
+
+    async function deleteWorkFromCloud(fbKey) {
+        if (!fbKey) return;
+        try {
+            await fetch(CLOUD_URL + "/works/" + fbKey + ".json", { method: "DELETE" });
+        } catch (e) {}
+    }
+
+    async function syncFromCloud() {
+        try {
+            const res = await fetch(CLOUD_URL + "/works.json");
+            if (!res.ok) {
+                setCloudStatus('🔴 Помилка доступу до бази (Rules)', '#f87171');
+                return;
+            }
+            const data = await res.json();
+            setCloudStatus('🟢 Онлайн • Спільна база активна', '#34d399');
+
+            if (data) {
+                const cloudList = Object.keys(data).map(k => ({
+                    ...data[k],
+                    comments: data[k].comments || [],
+                    likes: data[k].likes || 0,
+                    fbKey: k
+                })).reverse();
+
+                const cloudIds = new Set(cloudList.map(x => x.id));
+                const unsyncedLocal = db.filter(x => !x.fbKey && !cloudIds.has(x.id));
+
+                for (const item of unsyncedLocal) {
+                    pushWorkToCloud(item);
+                }
+
+                db = [...unsyncedLocal, ...cloudList];
+                saveLocal();
+                if (curView === 'works' && document.activeElement.tagName !== 'INPUT') {
+                    renderListOnly();
+                }
+            }
+        } catch (e) {
+            setCloudStatus('🟡 Офлайн-режим (збережено локально)', '#facc15');
+        }
     }
 
     function openTab(sec, cat, btn) {
@@ -217,8 +321,7 @@
         if (sec === 'works') curCat = cat;
         renderApp();
     }
-</script>
-<script>
+
     function buildWorksView(root) {
         const header = mk('div', 'top-header');
         const sInp = mk('input', 'search-input');
@@ -242,7 +345,6 @@
 
         if (formOpen) {
             const panel = mk('div', 'publish-panel');
-            panel.style.display = 'block';
             const titleH = mk('h3', '', '✍️ Опублікувати нову роботу');
             titleH.style.color = 'var(--accent)';
             titleH.style.marginBottom = '14px';
@@ -272,16 +374,17 @@
             inpTitle.placeholder = 'Назва (напр. Контрольна №3, Варіант 1 або Частина 2, стор. 14)';
             inpTitle.style.marginBottom = '10px';
 
-                        const inpBody = mk('textarea', 'input-ctrl');
-            inpBody.rows = 6;
+            const inpBody = mk('textarea', 'input-ctrl');
+            inpBody.rows = 5;
             inpBody.placeholder = 'Впиши сюди відповіді, розв’язання або тести (1-А, 2-Б, 3-В...)...';
             inpBody.style.marginBottom = '12px';
 
-                        // --- БЛОК "+" ДЛЯ ДОДАВАННЯ ДО 10 ФОТО ---
-            let attachedImg = '';
             let photosArr = [];
             const imgWrap = mk('div');
-            imgWrap.style.cssText = 'display:flex; align-items:center; gap:12px; margin-bottom:14px;';
+            imgWrap.style.cssText = 'display:flex; flex-direction:column; gap:10px; margin-bottom:14px;';
+
+            const topRow = mk('div');
+            topRow.style.cssText = 'display:flex; align-items:center; gap:12px;';
 
             const plusBtn = mk('button', '', '+');
             plusBtn.type = 'button';
@@ -289,6 +392,37 @@
 
             const imgHint = mk('span', '', 'Додати фото (до 10 шт.)');
             imgHint.style.cssText = 'font-size:0.88em; color:var(--muted);';
+
+            const previewRow = mk('div');
+            previewRow.style.cssText = 'display:flex; gap:10px; flex-wrap:wrap;';
+
+            function renderPreviews() {
+                previewRow.innerHTML = '';
+                photosArr.forEach((src, idx) => {
+                    const box = mk('div', 'thumb-box');
+                    const im = mk('img');
+                    im.src = src;
+                    const del = mk('button', 'thumb-del', '×');
+                    del.type = 'button';
+                    del.onclick = () => {
+                        photosArr.splice(idx, 1);
+                        renderPreviews();
+                    };
+                    box.append(im, del);
+                    previewRow.appendChild(box);
+                });
+                if (photosArr.length > 0) {
+                    plusBtn.textContent = photosArr.length;
+                    plusBtn.style.borderColor = 'var(--success)';
+                    plusBtn.style.color = 'var(--success)';
+                    imgHint.textContent = 'Додано фото: ' + photosArr.length + ' з 10 (натисни +, щоб додати ще)';
+                } else {
+                    plusBtn.textContent = '+';
+                    plusBtn.style.borderColor = 'var(--accent)';
+                    plusBtn.style.color = 'var(--accent)';
+                    imgHint.textContent = 'Додати фото (до 10 шт.)';
+                }
+            }
 
             const fileInp = mk('input');
             fileInp.type = 'file';
@@ -305,55 +439,59 @@
                         const image = new Image();
                         image.onload = () => {
                             const canvas = document.createElement('canvas');
-                            const maxW = 800;
+                            const maxW = 750;
                             const scale = image.width > maxW ? maxW / image.width : 1;
                             canvas.width = image.width * scale;
                             canvas.height = image.height * scale;
                             canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-                            photosArr.push(canvas.toDataURL('image/jpeg', 0.7));
-                            attachedImg = photosArr.join('|||');
-                            plusBtn.textContent = photosArr.length;
-                            plusBtn.style.borderColor = 'var(--success)';
-                            plusBtn.style.color = 'var(--success)';
-                            imgHint.textContent = 'Додано фото: ' + photosArr.length + ' з 10';
+                            photosArr.push(canvas.toDataURL('image/jpeg', 0.65));
+                            renderPreviews();
                         };
                         image.src = ev.target.result;
                     };
                     reader.readAsDataURL(file);
                 });
+                fileInp.value = '';
             };
-            imgWrap.append(plusBtn, imgHint, fileInp);
-            // ------------------------------------
 
+            topRow.append(plusBtn, imgHint, fileInp);
+            imgWrap.append(topRow, previewRow);
 
             const saveBtn = mk('button', 'btn-save', 'Опублікувати (+10 балів) ✅');
-            saveBtn.onclick = () => {
-                if (!inpSubj.value.trim() || !inpTitle.value.trim() || (!inpBody.value.trim() && !attachedImg)) {
+            saveBtn.onclick = async () => {
+                if (!inpSubj.value.trim() || !inpTitle.value.trim() || (!inpBody.value.trim() && !photosArr.length)) {
                     alert('Заповни Предмет, Назву та Відповіді (або прикріпи фото)!');
                     return;
                 }
-                db.unshift({
+                saveBtn.disabled = true;
+                saveBtn.textContent = '⏳ Публікація...';
+
+                const newWork = {
                     id: Date.now(),
                     cat: selCat.value,
                     grade: selGrade.value,
                     subj: inpSubj.value.trim(),
                     title: inpTitle.value.trim(),
                     body: inpBody.value.trim(),
-                    img: attachedImg,
+                    img: photosArr.join('|||'),
                     author: user.name,
                     date: new Date().toLocaleDateString('uk-UA'),
                     likes: 0,
                     comments: []
-                });
+                };
+
+                db.unshift(newWork);
                 user.pts += 10;
                 updateProfile();
-                saveDB();
+                saveLocal();
+
+                await pushWorkToCloud(newWork);
+
                 formOpen = false;
                 renderApp();
             };
 
             panel.append(titleH, grid, inpTitle, inpBody, imgWrap, saveBtn);
-
             root.appendChild(panel);
         }
 
@@ -362,8 +500,7 @@
         root.appendChild(listWrap);
         renderListOnly();
     }
-</script>
-<script>
+
     function renderListOnly() {
         const wrap = document.getElementById('cardsWrap');
         if (!wrap) return;
@@ -406,31 +543,38 @@
             const title = mk('div', 'item-title', w.title);
             const sub = mk('div', 'item-sub', '👤 Автор: ' + w.author);
 
-            const drawer = mk('div', 'ans-drawer', w.body);
-                if (w.img) {
+            const drawer = mk('div', 'ans-drawer', w.body || '');
+            if (openIds.has(w.id)) drawer.style.display = 'block';
+
+            if (w.img) {
                 w.img.split('|||').forEach(src => {
+                    if (!src) return;
                     const pic = mk('img');
                     pic.src = src;
-                    pic.style.cssText = 'display:block; max-width:100%; max-height:450px; border-radius:8px; margin-top:12px; border:1px solid var(--border-light); cursor:pointer;';
-                    pic.onclick = () => window.open(src, '_blank');
+                    pic.style.cssText = 'display:block; max-width:100%; max-height:480px; border-radius:8px; margin-top:12px; border:1px solid var(--border-light); cursor:pointer;';
+                    pic.onclick = () => {
+                        const win = window.open();
+                        win.document.write('<body style="margin:0;background:#050811;display:flex;justify-content:center;align-items:center;"><img src="' + src + '" style="max-width:100%;max-height:100vh;"></body>');
+                    };
                     drawer.appendChild(pic);
                 });
             }
 
-
-
             const actions = mk('div', 'item-actions');
-            const btnOpen = mk('button', 'btn-act btn-view', '👀 Відкрити відповіді');
+            const btnOpen = mk('button', 'btn-act btn-view', openIds.has(w.id) ? '🔼 Згорнути' : '👀 Відкрити відповіді');
             btnOpen.onclick = () => {
-                drawer.style.display = (drawer.style.display === 'block') ? 'none' : 'block';
+                if (openIds.has(w.id)) openIds.delete(w.id);
+                else openIds.add(w.id);
+                renderListOnly();
             };
 
-            const btnLike = mk('button', 'btn-act', '👍 Корисно (' + w.likes + ')');
+            const btnLike = mk('button', 'btn-act', '👍 Корисно (' + (w.likes || 0) + ')');
             btnLike.onclick = () => {
-                w.likes++;
+                w.likes = (w.likes || 0) + 1;
                 user.pts += 2;
                 updateProfile();
-                saveDB();
+                saveLocal();
+                patchWorkInCloud(w);
                 renderListOnly();
             };
 
@@ -452,23 +596,25 @@
             };
 
             const btnDel = mk('button', 'btn-act btn-del', '🗑️');
-            btnDel.onclick = () => {
-                if (confirm('Видалити цю роботу?')) {
+            btnDel.onclick = async () => {
+                if (confirm('Видалити цю роботу назавжди?')) {
+                    const keyToDelete = w.fbKey;
                     db = db.filter(x => x.id !== w.id);
-                    saveDB();
+                    saveLocal();
                     renderListOnly();
+                    await deleteWorkFromCloud(keyToDelete);
                 }
             };
 
             actions.append(btnOpen, btnLike, btnSave, btnCopy, btnDel);
 
-            // Коментарі всередині розгорнутої відповіді
             const commBox = mk('div', 'comments-box');
-            const commTitle = mk('div', '', '💬 Коментарі (' + w.comments.length + '):');
+            const comms = w.comments || [];
+            const commTitle = mk('div', '', '💬 Коментарі (' + comms.length + '):');
             commTitle.style.cssText = 'font-size:0.85em; color:var(--muted); margin-bottom:8px;';
             commBox.appendChild(commTitle);
 
-            w.comments.forEach(c => {
+            comms.forEach(c => {
                 const cItem = mk('div', 'comment-item', c.author + ': ' + c.text);
                 commBox.appendChild(cItem);
             });
@@ -481,10 +627,12 @@
             const cBtn = mk('button', 'btn-act btn-view', 'Надіслати');
             cBtn.onclick = () => {
                 if (!cInp.value.trim()) return;
+                if (!w.comments) w.comments = [];
                 w.comments.push({ author: user.name, text: cInp.value.trim() });
                 user.pts += 3;
                 updateProfile();
-                saveDB();
+                saveLocal();
+                patchWorkInCloud(w);
                 renderListOnly();
             };
             cRow.append(cInp, cBtn);
@@ -495,8 +643,7 @@
             wrap.appendChild(card);
         });
     }
-</script>
-<script>
+
     function buildMathView(root) {
         const h2 = mk('h2', '', '🧮 Інженерні та математичні калькулятори');
         h2.style.marginBottom = '18px';
@@ -504,7 +651,6 @@
 
         const grid = mk('div', 'tools-grid');
 
-        // 1. Науковий калькулятор
         const box1 = mk('div', 'tool-box');
         box1.appendChild(mk('h3', '', '🔢 Науковий калькулятор'));
         const disp = mk('input', 'sci-display');
@@ -513,14 +659,7 @@
         let expr = '';
 
         const keysGrid = mk('div', 'sci-keys');
-        const keys = [
-            '7','8','9','/','C',
-            '4','5','6','*','√',
-            '1','2','3','-','x²',
-            '0','.','sin','+','='
-        ];
-
-        keys.forEach(k => {
+        ['7','8','9','/','C','4','5','6','*','√','1','2','3','-','x²','0','.','sin','+','='].forEach(k => {
             const btn = mk('button', 's-key', k);
             if (k === 'C') btn.style.color = '#f87171';
             if (k === '=') btn.style.background = 'var(--success)';
@@ -547,7 +686,6 @@
         });
         box1.append(disp, keysGrid);
 
-        // 2. Квадратне рівняння
         const box2 = mk('div', 'tool-box');
         box2.appendChild(mk('h3', '', '📐 Квадратне рівняння (ax² + bx + c = 0)'));
         const row2 = mk('div', 't-row');
@@ -555,7 +693,6 @@
         const iB = mk('input', 'input-ctrl'); iB.type = 'number'; iB.value = '-5';
         const iC = mk('input', 'input-ctrl'); iC.type = 'number'; iC.value = '6';
         row2.append(iA, mk('span', '', 'x²+'), iB, mk('span', '', 'x+'), iC, mk('span', '', '=0'));
-        
         const out2 = mk('div', 't-out', 'Введіть коефіцієнти та натисніть кнопку');
         const btn2 = mk('button', 't-btn', 'Знайти дискримінант і корені');
         btn2.onclick = () => {
@@ -572,7 +709,6 @@
         };
         box2.append(row2, btn2, out2);
 
-        // 3. Теорема Піфагора
         const box3 = mk('div', 'tool-box');
         box3.appendChild(mk('h3', '', '📏 Теорема Піфагора та Площа'));
         const row3 = mk('div', 't-row');
@@ -589,7 +725,6 @@
         };
         box3.append(row3, btn3, out3);
 
-        // 4. Калькулятор оцінок
         const box4 = mk('div', 'tool-box');
         box4.appendChild(mk('h3', '', '🎓 Калькулятор оцінок (Середній бал)'));
         const row4 = mk('div', 't-row');
@@ -608,8 +743,7 @@
         grid.append(box1, box2, box3, box4);
         root.appendChild(grid);
     }
-</script>
-<script>
+
     function buildSciView(root) {
         const h2 = mk('h2', '', '🧪 Лабораторія: Фізика, Хімія та Розчинність');
         h2.style.marginBottom = '18px';
@@ -617,7 +751,6 @@
 
         const grid = mk('div', 'tools-grid');
 
-        // 1. Масова частка (Хімія)
         const box1 = mk('div', 'tool-box');
         box1.appendChild(mk('h3', '', '⚗️ Масова частка речовини в розчині'));
         const r1a = mk('div', 't-row');
@@ -633,19 +766,11 @@
         };
         box1.append(r1a, r1b, btn1, out1);
 
-        // 2. Конвертер величин СІ (Фізика)
         const box2 = mk('div', 'tool-box');
         box2.appendChild(mk('h3', '', '⚡ Конвертер величин у систему СІ'));
         const r2 = mk('div', 't-row');
         const vIn = mk('input', 'input-ctrl'); vIn.type = 'number'; vIn.value = '72';
         const vSel = mk('select', 'input-ctrl');
-        [['kmh','км/год ➔ м/с'],['ms','м/с ➔ км/год'],['ck','°C ➔ Кельвіни (K)'],['gk','Грами ➔ Кілограми']].forEach(o => {
-            const opt = mk('option', '', o[0]);
-            opt.value = o[1]; opt.textContent = o[0];
-            vSel.appendChild(opt);
-        });
-        // Виправлення підписів селекту
-        vSel.innerHTML = '';
         [['kmh','км/год ➔ м/с'],['ms','м/с ➔ км/год'],['ck','°C ➔ Кельвіни (K)'],['gk','Грами ➔ Кілограми']].forEach(o => {
             const opt = mk('option', '', o[1]);
             opt.value = o[0];
@@ -665,7 +790,6 @@
         grid.append(box1, box2);
         root.appendChild(grid);
 
-        // 3. Таблиця розчинності
         const tblBox = mk('div', 'tool-box');
         tblBox.style.marginTop = '20px';
         tblBox.appendChild(mk('h3', '', '📊 Таблиця розчинності (Р — розчинна, М — малорозчинна, Н — нерозчинна осад)'));
@@ -744,7 +868,6 @@
         if (curView === 'notes') buildNotesView(root);
     }
 
-    // Експорт / Імпорт бази
     function exportDB() {
         if (!db.length) return alert('База порожня!');
         const a = document.createElement('a');
@@ -757,14 +880,22 @@
         const f = e.target.files[0];
         if (!f) return;
         const r = new FileReader();
-        r.onload = ev => {
+        r.onload = async ev => {
             try {
                 const arr = JSON.parse(ev.target.result);
                 if (Array.isArray(arr)) {
                     const ids = new Set(db.map(x => x.id));
                     let added = 0;
-                    arr.forEach(x => { if (!ids.has(x.id)) { db.unshift(x); added++; } });
-                    saveDB(); renderApp();
+                    for (const x of arr) {
+                        if (!ids.has(x.id)) {
+                            delete x.fbKey;
+                            db.unshift(x);
+                            await pushWorkToCloud(x);
+                            added++;
+                        }
+                    }
+                    saveLocal();
+                    renderApp();
                     alert('Додано нових робіт: ' + added);
                 }
             } catch { alert('Помилка читання файлу!'); }
@@ -772,7 +903,6 @@
         r.readAsText(f);
     }
 
-    // Таймер уроку
     let secLeft = 45 * 60, tInt = null;
     function tAct(cmd) {
         if (cmd === 'start' && !tInt) tInt = setInterval(() => {
@@ -788,49 +918,11 @@
         document.getElementById('clock').textContent = m + ':' + s;
     }
 
-   
-    // Старт системи
     updateProfile();
     updateBadges();
     renderApp();
-
-    // --- ХМАРНА СИНХРОНІЗАЦІЯ FIREBASE ---
-    const CLOUD_URL = "https://study-hub-ua-default-rtdb.europe-west1.firebasedatabase.app";
-
-
-    async function syncFromCloud() {
-        try {
-            const res = await fetch(CLOUD_URL + "/works.json");
-            const data = await res.json();
-            if (data) {
-                db = Object.keys(data).map(k => ({ ...data[k], fbKey: k })).reverse();
-            } else {
-                db = [];
-            }
-            updateBadges();
-            if (curView === 'works') renderListOnly();
-        } catch (e) {
-            console.log("Очікування мережі...");
-        }
-    }
-
-    saveDB = async function() {
-        updateBadges();
-        const latest = db.at(0);
-        if (latest && !latest.fbKey) {
-            await fetch(CLOUD_URL + "/works.json", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(latest)
-            });
-            await syncFromCloud();
-        }
-    };
-
-    setInterval(syncFromCloud, 8000);
     syncFromCloud();
-
+    setInterval(syncFromCloud, 8000);
 </script>
 </body>
 </html>
-
